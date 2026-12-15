@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Section, Project, AiItem, ProjectModule, ImageGroup, ColorSwatch, MotionAsset } from '../types';
 import { PROJECTS, AI_ITEMS, COLORS } from '../constants';
 import AboutPage from './AboutPage';
+import { FeaturedCaseBody, FEATURED_CASE_IDS, isFeaturedCaseId } from './FeaturedCaseStudies';
 
 interface ContentProps {
   section: Section;
@@ -11,6 +12,8 @@ interface ContentProps {
   activeAiItem: AiItem | null;
   onSelectProject: (project: Project) => void;
   onSelectAiItem: (item: AiItem) => void;
+  onNavigate: (section: Section) => void;
+  onPreviewSection: (section: Section | null) => void;
   onClose: () => void;
   onToggleMenu: (visible: boolean) => void;
 }
@@ -1177,35 +1180,200 @@ const GlassCard: React.FC<GlassCardProps> = ({
 
 // --- Section Components ---
 
+const MagneticTitle: React.FC<{ text: string; className?: string }> = ({ text, className }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const pointer = { x: -9999, y: -9999, active: false };
+    const chars = text.split('');
+    const state = chars.map(() => ({ tx: 0, ty: 0, rot: 0 }));
+
+    const handleMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+    };
+
+    const handleLeave = () => {
+      pointer.active = false;
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    document.documentElement.addEventListener('mouseleave', handleLeave);
+
+    let rafId = 0;
+    const loop = () => {
+      const radius = Math.max(160, Math.min(260, window.innerWidth * 0.17));
+      for (let i = 0; i < chars.length; i++) {
+        if (chars[i] === ' ') continue;
+        const el = letterRefs.current[i];
+        if (!el) continue;
+
+        let targetTx = 0;
+        let targetTy = 0;
+        let targetRot = 0;
+
+        if (pointer.active) {
+          const rect = el.getBoundingClientRect();
+          // Use rest center (subtract current transform offset so attraction doesn't jitter)
+          const cx = rect.left + rect.width / 2 - state[i].tx;
+          const cy = rect.top + rect.height / 2 - state[i].ty;
+          const dx = pointer.x - cx;
+          const dy = pointer.y - cy;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < radius) {
+            const pull = Math.pow(1 - dist / radius, 1.5);
+            targetTx = (dx / (dist || 1)) * pull * 10;
+            targetTy = (dy / (dist || 1)) * pull * 8 - pull * 3.5;
+            targetRot = (dx / radius) * pull * 6.5;
+          }
+        }
+
+        const s = state[i];
+        s.tx += (targetTx - s.tx) * 0.15;
+        s.ty += (targetTy - s.ty) * 0.15;
+        s.rot += (targetRot - s.rot) * 0.15;
+
+        if (Math.abs(s.tx) + Math.abs(s.ty) + Math.abs(s.rot) > 0.01) {
+          el.style.transform = `translate3d(${s.tx.toFixed(2)}px, ${s.ty.toFixed(2)}px, 0) rotate(${s.rot.toFixed(2)}deg)`;
+        } else if (el.style.transform) {
+          s.tx = s.ty = s.rot = 0;
+          el.style.transform = '';
+        }
+      }
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    rafId = window.requestAnimationFrame(loop);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', handleMove);
+      document.documentElement.removeEventListener('mouseleave', handleLeave);
+    };
+  }, [text]);
+
+  return (
+    <div ref={containerRef} className={className}>
+      {text.split('').map((char, i) => (
+        <span
+          key={i}
+          ref={(el) => { letterRefs.current[i] = el; }}
+          className="inline-block select-none will-change-transform"
+        >
+          {char === ' ' ? '\u00A0' : char}
+        </span>
+      ))}
+    </div>
+  );
+};
+
 interface HomeContentProps {
   onToggleMenu: (v: boolean) => void;
+  onNavigate: (section: Section) => void;
+  onPreviewSection: (section: Section | null) => void;
 }
 
-const HomeContent: React.FC<HomeContentProps> = ({ onToggleMenu }) => {
+const HomeContent: React.FC<HomeContentProps> = ({ onToggleMenu, onNavigate, onPreviewSection }) => {
   const { scrollContainerRef, handleScroll } = useScrollMenuLogic(onToggleMenu);
-  
+  const [hoveredRole, setHoveredRole] = useState<'ai' | 'work' | null>(null);
+  const navigatingRef = useRef(false);
+
+  const handleRoleEnter = (role: 'ai' | 'work') => {
+    navigatingRef.current = false;
+    setHoveredRole(role);
+    onPreviewSection(role === 'ai' ? Section.AI : Section.WORK);
+  };
+
+  const handleRoleLeave = () => {
+    if (navigatingRef.current) return;
+    setHoveredRole(null);
+    onPreviewSection(null);
+  };
+
+  const handleRoleClick = (target: Section) => {
+    navigatingRef.current = true;
+    onNavigate(target);
+  };
+
   return (
       <div 
         ref={scrollContainerRef}
         onScroll={handleScroll}
         className="w-full h-full flex flex-col justify-center items-center pt-24 md:pt-0 overflow-y-auto overflow-x-hidden"
       >
-        <div className="relative z-10 text-center mix-blend-multiply cursor-default flex flex-col items-center">
-             {/* Interactive Main Title - Colors Enabled */}
-             <ShatterTitle 
+        <div className="relative z-10 text-center mix-blend-multiply cursor-default flex flex-col items-center px-6">
+             {/* Approved 01 Monochrome Magnetic Attraction + Slight Tilt (pure #1D3557, no color flashing) */}
+             <MagneticTitle
                 text="YUQI LU"
                 className="text-[15vw] font-bold tracking-tighter text-[#1D3557] leading-[0.9] select-none flex flex-wrap justify-center gap-2 md:gap-4"
-                magnitude={150}
-                enableColor={true}
-            />
+             />
             
-            {/* Animated Subtitle - Motion ONLY, No Color Change */}
-             <ShatterTitle 
-                text="Illustrator & Designer"
-                className="text-lg md:text-2xl font-mono text-stone-500 tracking-[0.2em] mt-4 uppercase select-none"
-                magnitude={50}
-                enableColor={false}
-            />
+            {/* Interactive Dual-Role Subtitle — exact original font/size/weight/tracking preserved */}
+            <div className="text-lg md:text-2xl font-mono font-normal text-stone-500 tracking-[0.2em] mt-4 uppercase select-none flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <button
+                type="button"
+                onMouseEnter={() => handleRoleEnter('ai')}
+                onMouseLeave={handleRoleLeave}
+                onFocus={() => handleRoleEnter('ai')}
+                onBlur={handleRoleLeave}
+                onClick={() => handleRoleClick(Section.AI)}
+                className={`inline-flex items-center font-mono font-normal tracking-[0.2em] cursor-pointer transition-all duration-300 uppercase focus:outline-none ${
+                  hoveredRole === 'ai'
+                    ? 'text-[#1D3557] opacity-100'
+                    : hoveredRole === 'work'
+                    ? 'opacity-35'
+                    : 'opacity-100'
+                }`}
+              >
+                <span>AI Workflow Architect</span>
+                <span
+                  aria-hidden="true"
+                  className={`inline-block overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    hoveredRole === 'ai' ? 'max-w-[1.5em] opacity-100 ml-2' : 'max-w-0 opacity-0 ml-0'
+                  }`}
+                >
+                  &rarr;
+                </span>
+              </button>
+
+              <span
+                aria-hidden="true"
+                className={`transition-opacity duration-300 ${hoveredRole ? 'opacity-30' : 'opacity-100'}`}
+              >
+                &middot;
+              </span>
+
+              <button
+                type="button"
+                onMouseEnter={() => handleRoleEnter('work')}
+                onMouseLeave={handleRoleLeave}
+                onFocus={() => handleRoleEnter('work')}
+                onBlur={handleRoleLeave}
+                onClick={() => handleRoleClick(Section.WORK)}
+                className={`inline-flex items-center font-mono font-normal tracking-[0.2em] cursor-pointer transition-all duration-300 uppercase focus:outline-none ${
+                  hoveredRole === 'work'
+                    ? 'text-[#1D3557] opacity-100'
+                    : hoveredRole === 'ai'
+                    ? 'opacity-35'
+                    : 'opacity-100'
+                }`}
+              >
+                <span>Designer &amp; Illustrator</span>
+                <span
+                  aria-hidden="true"
+                  className={`inline-block overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    hoveredRole === 'work' ? 'max-w-[1.5em] opacity-100 ml-2' : 'max-w-0 opacity-0 ml-0'
+                  }`}
+                >
+                  &rarr;
+                </span>
+              </button>
+            </div>
         </div>
       </div>
   );
@@ -1219,6 +1387,9 @@ interface AIContentProps {
 const AIContent: React.FC<AIContentProps> = ({ onSelect, onToggleMenu }) => {
   const { scrollContainerRef, handleScroll } = useScrollMenuLogic(onToggleMenu);
 
+  const featuredItems = (FEATURED_CASE_IDS as readonly string[])
+    .map(id => AI_ITEMS.find(item => item.id === id))
+    .filter((item): item is AiItem => Boolean(item));
   const decodableItems = AI_ITEMS.filter(item => ['ai-illustration', 'ai-style', 'ai-production'].includes(item.id));
   const infraItems = AI_ITEMS.filter(item => ['ai-orchestrated', 'ai-app-gallery'].includes(item.id));
 
@@ -1232,8 +1403,8 @@ const AIContent: React.FC<AIContentProps> = ({ onSelect, onToggleMenu }) => {
         className="p-8 flex flex-col h-full"
     >
         <h3 className="text-xs font-mono text-stone-500 mb-4 tracking-[0.1em] group-hover:text-[#EB431D] transition-colors duration-300">{item.subtitle}</h3>
-        <h2 className="text-3xl md:text-4xl font-bold text-[#1D3557] mb-4 leading-none whitespace-pre-line group-hover:text-black transition-colors duration-300">{item.title}</h2>
-        <p className="text-sm font-mono text-stone-600 mb-6 flex-grow group-hover:text-stone-800 transition-colors duration-300">{item.description}</p>
+        <h2 className="text-3xl md:text-4xl font-bold text-stone-500 mb-4 leading-none whitespace-pre-line group-hover:text-[#1D3557] transition-colors duration-300">{item.title}</h2>
+        <p className="text-sm leading-relaxed font-normal tracking-wide text-stone-400 mb-6 flex-grow group-hover:text-stone-600 transition-colors duration-300">{item.description}</p>
         <div className="flex justify-end mt-auto">
             <span className="text-xs font-bold text-[#EB431D] opacity-0 group-hover:opacity-100 transition-opacity duration-300">ACCESS &rarr;</span>
         </div>
@@ -1247,6 +1418,15 @@ const AIContent: React.FC<AIContentProps> = ({ onSelect, onToggleMenu }) => {
         className="w-full h-full flex flex-col justify-start px-8 md:px-24 pt-48 md:pt-64 overflow-y-auto overflow-x-hidden"
     >
         <div className="pb-32 md:pb-12 max-w-6xl mx-auto w-full">
+            {/* Featured Case Studies */}
+            <div className="mb-5 flex items-center gap-3">
+                <div className="w-1 h-5 rounded-full bg-[#EB431D]"></div>
+                <span className="text-xs font-mono text-[#EB431D] font-semibold tracking-[0.08em] uppercase">Featured Case Studies</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+                {featuredItems.map((item, i) => renderCard(item, i, i * 0.1))}
+            </div>
+
             {/* Group A: Decodable Illustration System */}
             <div className="mb-5 flex items-center gap-3">
                 <div className="w-1 h-5 rounded-full bg-[#EB431D]"></div>
@@ -1847,9 +2027,20 @@ const AiDetail: React.FC<{ item: AiItem; onClose: () => void; onSelectAiItem: (i
 
     useEffect(() => { if(scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0; }, [item, scrollContainerRef]);
 
-    const currentIndex = AI_ITEMS.findIndex(a => a.id === item.id);
-    const prevItem = AI_ITEMS[(currentIndex - 1 + AI_ITEMS.length) % AI_ITEMS.length];
-    const nextItem = AI_ITEMS[(currentIndex + 1) % AI_ITEMS.length];
+    const isFeatured = isFeaturedCaseId(item.id);
+    const groupItems = isFeatured
+      ? (FEATURED_CASE_IDS as readonly string[])
+          .map(id => AI_ITEMS.find(a => a.id === id))
+          .filter((a): a is AiItem => Boolean(a))
+      : AI_ITEMS.filter(a => !isFeaturedCaseId(a.id));
+
+    const currentIndex = groupItems.findIndex(a => a.id === item.id);
+    const prevItem = isFeatured
+      ? (currentIndex > 0 ? groupItems[currentIndex - 1] : undefined)
+      : groupItems[(currentIndex - 1 + groupItems.length) % groupItems.length];
+    const nextItem = isFeatured
+      ? (currentIndex >= 0 && currentIndex < groupItems.length - 1 ? groupItems[currentIndex + 1] : undefined)
+      : groupItems[(currentIndex + 1) % groupItems.length];
 
     return (
         <motion.div 
@@ -1864,7 +2055,7 @@ const AiDetail: React.FC<{ item: AiItem; onClose: () => void; onSelectAiItem: (i
             onWheel={(e) => e.stopPropagation()} 
         >
             <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="fixed top-8 right-8 z-50 text-xs font-mono font-bold tracking-widest text-stone-500 hover:text-[#EB431D] transition-colors flex items-center gap-2 bg-white/80 border border-white px-4 py-2 rounded-full backdrop-blur-sm shadow-sm cursor-pointer">
-                CLOSE <span className="text-lg">×</span>
+                {isFeatured ? 'BACK TO AI' : 'CLOSE'} <span className="text-lg">×</span>
             </button>
             
             <div className="max-w-4xl mx-auto w-full pb-64 pt-16 md:pt-0 cursor-auto" onClick={(e) => e.stopPropagation()}>
@@ -1892,68 +2083,106 @@ const AiDetail: React.FC<{ item: AiItem; onClose: () => void; onSelectAiItem: (i
                     className="w-full p-8 h-fit transition-colors duration-300" 
                     delay={0.4} 
                     initialBlur="0px" 
-                    targetBlur="0px" 
+                    targetBlur="0px"
                     backgroundColor="rgba(229, 222, 208, 0)" 
                     hoverEffect={false}
                     hoverScale={1}
                     borderColor="border-transparent"
                 >
-                    <p className="text-xl font-medium leading-relaxed text-stone-800 mb-12">{item.fullDescription || item.description}</p>
-                    
-                    {/* METRICS */}
-                    {item.metrics && (
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-12 pb-12 border-b border-stone-300">
+                    {isFeatured ? (
+                      <>
+                        <p className="text-xl font-medium leading-relaxed text-stone-800 mb-10">
+                          {item.fullDescription || item.description}
+                        </p>
+                        {item.metrics && (
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-14 pb-10 border-b border-stone-300">
                             {item.metrics.map((m, i) => (
-                                <div key={i}>
-                                    <p className="text-xs font-mono text-stone-500 mb-1 uppercase">{m.label}</p>
-                                    <p className="text-xl font-bold text-[#1D3557]">{m.value}</p>
-                                </div>
+                              <div key={i}>
+                                <p className="text-[11px] font-mono font-normal text-stone-500 tracking-[0.14em] mb-1 uppercase">{m.label}</p>
+                                <p className="text-base font-medium text-[#1D3557]">{m.value}</p>
+                              </div>
                             ))}
+                          </div>
+                        )}
+                        <FeaturedCaseBody itemId={item.id} />
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xl font-medium leading-relaxed text-stone-800 mb-12">{item.fullDescription || item.description}</p>
+                        
+                        {/* METRICS */}
+                        {item.metrics && (
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-12 pb-12 border-b border-stone-300">
+                                {item.metrics.map((m, i) => (
+                                    <div key={i}>
+                                        <p className="text-xs font-mono text-stone-500 mb-1 uppercase">{m.label}</p>
+                                        <p className="text-xl font-bold text-[#1D3557]">{m.value}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* CUSTOM HTML — use ref to prevent scroll re-renders from resetting radio buttons */}
+                        {item.customHtml && (
+                            <StableHtml html={item.customHtml} />
+                        )}
+
+                        {/* TEXT CONTENT */}
+                        <div className="space-y-4 text-base font-medium text-stone-800 leading-relaxed mb-12">
+                            {item.content.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
                         </div>
+                      </>
                     )}
-
-                    {/* CUSTOM HTML — use ref to prevent scroll re-renders from resetting radio buttons */}
-                    {item.customHtml && (
-                        <StableHtml html={item.customHtml} />
-                    )}
-
-                    {/* TEXT CONTENT */}
-                    <div className="space-y-4 text-base font-medium text-stone-800 leading-relaxed mb-12">
-                        {item.content.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
-                    </div>
                 </GlassCard>
 
                 {/* Navigation Footer */}
                 <div className="w-full mt-12 flex justify-between items-center px-4">
-                     <button
-                        onClick={(e) => { e.stopPropagation(); onSelectAiItem(prevItem); }}
-                        className="group text-left flex items-center justify-start gap-6 cursor-pointer"
-                     >
-                        <span className="text-2xl text-[#1D3557] group-hover:text-[#EB431D] group-hover:-translate-x-2 transition-all duration-300">
-                           &larr;
-                        </span>
-                        <div className="flex flex-col items-start">
-                            <span className="block text-xs font-mono text-stone-400 tracking-[0.1em] group-hover:text-[#EB431D] transition-colors mb-1">PREV</span>
-                             <span className="block text-xs font-mono font-bold tracking-[0.1em] text-[#1D3557] group-hover:text-[#EB431D] transition-colors duration-300 uppercase whitespace-pre-line">
-                                {prevItem.title}
-                             </span>
-                        </div>
-                     </button>
+                     {prevItem ? (
+                       <button
+                          onClick={(e) => { e.stopPropagation(); onSelectAiItem(prevItem); }}
+                          className="group text-left flex items-center justify-start gap-6 cursor-pointer"
+                       >
+                          <span className="text-2xl text-[#1D3557] group-hover:text-[#EB431D] group-hover:-translate-x-2 transition-all duration-300">
+                             &larr;
+                          </span>
+                          <div className="flex flex-col items-start">
+                              <span className="block text-xs font-mono text-stone-400 tracking-[0.1em] group-hover:text-[#EB431D] transition-colors mb-1">PREV</span>
+                               <span className="block text-xs font-mono font-bold tracking-[0.1em] text-[#1D3557] group-hover:text-[#EB431D] transition-colors duration-300 uppercase whitespace-pre-line">
+                                  {prevItem.title}
+                               </span>
+                          </div>
+                       </button>
+                     ) : (
+                       <div className="w-24" />
+                     )}
 
-                     <button
-                        onClick={(e) => { e.stopPropagation(); onSelectAiItem(nextItem); }}
-                        className="group text-right flex items-center justify-end gap-6 cursor-pointer"
-                     >
-                        <div className="flex flex-col items-end">
-                            <span className="block text-xs font-mono text-stone-400 tracking-[0.1em] group-hover:text-[#EB431D] transition-colors mb-1">NEXT</span>
-                             <span className="block text-xs font-mono font-bold tracking-[0.1em] text-[#1D3557] group-hover:text-[#EB431D] transition-colors duration-300 uppercase whitespace-pre-line">
-                                {nextItem.title}
-                             </span>
-                        </div>
-                        <span className="text-2xl text-[#1D3557] group-hover:text-[#EB431D] group-hover:translate-x-2 transition-all duration-300">
-                           &rarr;
-                        </span>
-                     </button>
+                     {isFeatured && (
+                       <button
+                         onClick={(e) => { e.stopPropagation(); onClose(); }}
+                         className="text-xs font-mono font-bold tracking-widest text-[#1D3557] hover:text-[#EB431D] transition-colors cursor-pointer"
+                       >
+                         BACK TO AI
+                       </button>
+                     )}
+
+                     {nextItem ? (
+                       <button
+                          onClick={(e) => { e.stopPropagation(); onSelectAiItem(nextItem); }}
+                          className="group text-right flex items-center justify-end gap-6 cursor-pointer"
+                       >
+                          <div className="flex flex-col items-end">
+                              <span className="block text-xs font-mono text-stone-400 tracking-[0.1em] group-hover:text-[#EB431D] transition-colors mb-1">NEXT</span>
+                               <span className="block text-xs font-mono font-bold tracking-[0.1em] text-[#1D3557] group-hover:text-[#EB431D] transition-colors duration-300 uppercase whitespace-pre-line">
+                                  {nextItem.title}
+                               </span>
+                          </div>
+                          <span className="text-2xl text-[#1D3557] group-hover:text-[#EB431D] group-hover:translate-x-2 transition-all duration-300">
+                             &rarr;
+                          </span>
+                       </button>
+                     ) : (
+                       <div className="w-24" />
+                     )}
                 </div>
             </div>
         </motion.div>
@@ -1966,6 +2195,8 @@ export const Content: React.FC<ContentProps> = ({
   activeAiItem, 
   onSelectProject, 
   onSelectAiItem, 
+  onNavigate,
+  onPreviewSection,
   onClose,
   onToggleMenu 
 }) => {
@@ -2000,7 +2231,13 @@ export const Content: React.FC<ContentProps> = ({
             variants={contentVariants}
             className="fixed inset-0 w-full h-full pointer-events-auto z-10"
         >
-            {section === Section.HOME && <HomeContent onToggleMenu={onToggleMenu} />}
+            {section === Section.HOME && (
+              <HomeContent
+                onToggleMenu={onToggleMenu}
+                onNavigate={onNavigate}
+                onPreviewSection={onPreviewSection}
+              />
+            )}
             {section === Section.AI && <AIContent onSelect={onSelectAiItem} onToggleMenu={onToggleMenu} />}
             {section === Section.WORK && <WorkContent onSelect={onSelectProject} onToggleMenu={onToggleMenu} />}
             {section === Section.ABOUT && <AboutContent onToggleMenu={onToggleMenu} />}

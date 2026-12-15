@@ -126,6 +126,48 @@ export const NAV_ITEMS = [
 
 export const AI_ITEMS: AiItem[] = [
   {
+    id: 'ai-vast',
+    title: 'VAST',
+    subtitle: 'ASSET SOURCING & REVIEW',
+    description: 'Visual Asset Search Toolkit (VAST) helps creative teams find, review, and hand off visual assets.',
+    fullDescription: 'Visual Asset Search Toolkit (VAST). The challenge was not just finding an image. It was turning a brief into a shortlist someone could assess, then carrying their selection and the right metadata to the next team.',
+    content: [],
+    tags: ['Workflow Design', 'Creative Operations', 'Human Review'],
+    metrics: [
+      { label: 'My Role', value: 'Product Logic & UI' },
+      { label: 'System Scope', value: 'Discovery → Handoff' },
+      { label: 'Human Gate', value: 'Selection & Licensing' }
+    ]
+  },
+  {
+    id: 'ai-image-localization',
+    title: 'Image Localization',
+    subtitle: 'HUMAN-IN-THE-LOOP PRODUCTION',
+    description: 'Batch image editing with an explicit path for missed text, visual problems, and human correction.',
+    fullDescription: 'A localized graphic can look finished while still containing a missed label or an incorrect edit. The workflow had to make that distinction before assets moved downstream.',
+    content: [],
+    tags: ['Batch Processing', 'Localization', 'Quality Assurance'],
+    metrics: [
+      { label: 'My Role', value: 'Batch Workflow & QA' },
+      { label: 'Pipeline', value: 'Intake → Edit → Gate' },
+      { label: 'Core Rule', value: 'Candidate ≠ Approved' }
+    ]
+  },
+  {
+    id: 'ai-openscied',
+    title: 'OpenSciEd Slide Redesign',
+    subtitle: 'VISUAL DESIGN & REUSABLE LAYOUTS',
+    description: 'A redesign of existing science lesson slides, with visual rules the team could reuse across later lessons.',
+    fullDescription: 'How do you update a slide deck without asking the next designer to solve every layout from scratch? I redesigned the visual hierarchy and translated those decisions into reusable slide patterns and review guidance.',
+    content: [],
+    tags: ['Presentation Design', 'Content Systems', 'Engineering Handoff'],
+    metrics: [
+      { label: 'My Role', value: 'Visual Hierarchy & Rules' },
+      { label: 'System Output', value: 'Reusable Slide Patterns' },
+      { label: 'Handoff', value: 'Engineering QA Spec' }
+    ]
+  },
+  {
     id: 'ai-illustration',
     title: 'Illustration Systems',
     subtitle: 'AUTONOMOUS',

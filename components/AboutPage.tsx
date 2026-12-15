@@ -16,17 +16,16 @@ const PAPER_BG = 'bg-[#F0ECE4]';
 // ── Data (latest from constants.ts, colors updated) ──────────────────────────
 const EXPERIENCES = [
   {
-    title: 'Senior Visual Systems Designer / Senior Illustrator',
+    title: 'AI Workflow & Automation Architect, Multimedia (formerly Senior Graphic Designer)',
     company: 'Imagine Learning',
     period: '2023 – PRESENT',
-    description: 'Directing illustration systems and production for a 72-volume series, establishing scalable visual frameworks and integrating AI-assisted workflows to optimize multi-artist production cycles.',
+    description: 'Architecting AI-powered applications, agentic workflows, and creative automation pipelines across multimedia production and content operations — evolving from Senior Graphic Designer into Design Engineering & Creative Technology.',
     bullets: [
-      'Orchestrated the end-to-end illustration production for a 72-volume series, ensuring a unified visual language and character system across the full production run.',
-      'Reduced pre-production cycles by 50% through the strategic integration of AI-assisted drafting tools (NanoBanana and custom GPT workflows) into the creative pipeline.',
-      'Authored and maintained the Illustration Style Guide, defining character architecture, lighting systems, and color standards for internal teams and global vendors.',
-      'Led and mentored a team of 7 illustrators, providing art direction and maintaining rigorous visual quality standards across all titles.',
-      'Collaborated with cross-functional teams to translate complex conceptual frameworks into clear, engaging visual storytelling.',
-      'Contributed visual assets and refinement for high-priority publishing projects, ensuring systemic consistency across the portfolio.',
+      'AI Applications & Workflow Architecture: Design and develop AI-powered applications, agentic workflows, and automation pipelines that integrate generative AI models, APIs, and enterprise platforms.',
+      'Design Engineering & Automation: Develop reusable design frameworks, layout systems, AI-readable skills, and interactive review tools. Explore design-to-code workflows that connect creative and technical processes.',
+      'Enterprise Automation & Integration: Build solutions for digital asset management (DAM), content localization, quality assurance, and cross-platform content migration.',
+      'Creative Technology & Innovation: Research, prototype, and develop solutions across multimodal AI, interactive experiences, programmatic animation, and video production. Collaborate with cross-functional teams to evaluate technologies and support AI adoption.',
+      'Visual Design & Illustration: Contributed to the visual development of children\'s literature and decodable reader series as a Senior Graphic Designer, combining traditional design and illustration with AI-assisted creative processes and reusable visual guidelines.',
     ],
     color: C.RED,
   },
@@ -222,10 +221,10 @@ const AboutPage: React.FC = () => {
 
           <div className="flex flex-col space-y-2">
             <span className="text-sm font-bold tracking-[0.05em] uppercase text-[#1D3557]">
-              Visual Systems Designer · Senior Illustrator
+              AI Workflow &amp; Automation Architect · Designer &amp; Illustrator
             </span>
             <p className="text-[11px] font-medium text-stone-500 max-w-lg leading-relaxed border-l border-[#1D3557]/10 pl-3">
-              Designing scalable visual systems, modular illustration frameworks, and AI-assisted creative workflows.
+              Architecting AI-powered creative workflows, creative automation pipelines, and scalable visual systems across content operations and multimedia production.
             </p>
           </div>
         </div>
@@ -415,29 +414,29 @@ const AboutPage: React.FC = () => {
             <StaticModule moduleId="SYS-02" title="CAPABILITIES" subtitle="CORE COMPETENCIES" color={C.RED}>
               <div className="space-y-4 text-black/80">
                 <div>
-                  <h4 className="font-mono text-[8px] font-bold mb-1 uppercase tracking-widest" style={{ color: C.RED }}>Design Systems</h4>
-                  <p className="text-[10px] font-medium leading-tight">Illustration Systems, Art Direction, Visual Consistency, Creative Production.</p>
+                  <h4 className="font-mono text-[8px] font-bold mb-1 uppercase tracking-widest" style={{ color: C.RED }}>AI &amp; Agent Development</h4>
+                  <p className="text-[10px] font-medium leading-tight">Claude, Claude Code, Gemini, Amazon Bedrock, MCP, Agent Skills.</p>
                 </div>
                 <div>
-                  <h4 className="font-mono text-[8px] font-bold mb-1 uppercase tracking-widest" style={{ color: C.RED }}>AI Integration</h4>
-                  <p className="text-[10px] font-medium leading-tight">AI-Assisted Illustration Workflow, Prompt Development, Workflow Prototyping.</p>
+                  <h4 className="font-mono text-[8px] font-bold mb-1 uppercase tracking-widest" style={{ color: C.RED }}>Engineering &amp; Automation</h4>
+                  <p className="text-[10px] font-medium leading-tight">Python, JavaScript, REST APIs, Playwright, GitHub, Make.com.</p>
                 </div>
                 <div>
-                  <h4 className="font-mono text-[8px] font-bold mb-1 uppercase tracking-widest" style={{ color: C.RED }}>Toolstack</h4>
-                  <p className="text-[10px] font-medium leading-tight">Figma, AI Studio, Claude Code, NanoBanana, Photoshop, After Effects.</p>
+                  <h4 className="font-mono text-[8px] font-bold mb-1 uppercase tracking-widest" style={{ color: C.RED }}>Creative Technology</h4>
+                  <p className="text-[10px] font-medium leading-tight">Figma, Photoshop, Illustrator, After Effects, Blender, Lottie, Remotion, Bambu Studio.</p>
                 </div>
               </div>
             </StaticModule>
 
-            <StaticModule moduleId="SYS-03" title="CHARACTER DNA" subtitle="VISUAL IMMUTABILITY" color={C.BLUE}>
+            <StaticModule moduleId="SYS-03" title="WORKFLOW PRINCIPLES" subtitle="HUMAN + AI SYSTEMS" color={C.BLUE}>
               <div className="space-y-4 text-black/80">
                 <div>
-                  <h5 className="font-mono text-[8px] font-bold uppercase tracking-widest mb-1" style={{ color: C.BLUE }}>IDENTITY TOKENS</h5>
-                  <p className="text-[10px] font-medium leading-tight">Hard-coding visual traits for 72-book consistency.</p>
+                  <h5 className="font-mono text-[8px] font-bold uppercase tracking-widest mb-1" style={{ color: C.BLUE }}>HUMAN-IN-THE-LOOP</h5>
+                  <p className="text-[10px] font-medium leading-tight">Keeping visual judgment, review gates, and approvals explicit.</p>
                 </div>
                 <div>
-                  <h5 className="font-mono text-[8px] font-bold uppercase tracking-widest mb-1" style={{ color: C.BLUE }}>0 DRIFT</h5>
-                  <p className="text-[10px] font-medium leading-tight">Ensuring characters remain immutable across diverse generative scenes.</p>
+                  <h5 className="font-mono text-[8px] font-bold uppercase tracking-widest mb-1" style={{ color: C.BLUE }}>REUSABLE SYSTEMS</h5>
+                  <p className="text-[10px] font-medium leading-tight">Encoding visual traits and layout rules for multi-asset consistency.</p>
                 </div>
               </div>
             </StaticModule>

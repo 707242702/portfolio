@@ -7,7 +7,25 @@ import { PATHS } from '../constants';
 interface TubeSystemProps {
   activeSection: Section;
   onNavigate: (section: Section) => void;
+  previewSection?: Section | null;
 }
+
+const PATH_NUM_RE = /-?\d+(?:\.\d+)?/g;
+
+// Blend two identically-structured SVG cubic-bezier path strings by `amount` (0..1)
+// so hovering a role gently teases the destination layout and clicking continues
+// smoothly from that mid-flight position straight to 100% without jumping back.
+const blendPathD = (fromD: string, toD: string, amount: number): string => {
+  const fromNums = fromD.match(PATH_NUM_RE)?.map(Number);
+  const toNums = toD.match(PATH_NUM_RE)?.map(Number);
+  if (!fromNums || !toNums || fromNums.length !== toNums.length) return fromD;
+  let i = 0;
+  return fromD.replace(PATH_NUM_RE, () => {
+    const val = fromNums[i] + (toNums[i] - fromNums[i]) * amount;
+    i += 1;
+    return Number.isInteger(val) ? String(val) : val.toFixed(1);
+  });
+};
 
 const isMobile = (() => {
   if (typeof window === 'undefined') return false;
@@ -22,8 +40,9 @@ const isSafari = (() => {
 // Mobile + Safari: skip filter entirely
 const isLowPerfDevice = isMobile || isSafari;
 
-export const TubeSystem: React.FC<TubeSystemProps> = ({ activeSection }) => {
+export const TubeSystem: React.FC<TubeSystemProps> = ({ activeSection, previewSection = null }) => {
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
+  const isTeasing = activeSection === Section.HOME && !!previewSection && previewSection !== Section.HOME;
 
   return (
     <div className="fixed inset-0 z-0 flex items-center justify-center pointer-events-none">
@@ -77,6 +96,12 @@ export const TubeSystem: React.FC<TubeSystemProps> = ({ activeSection }) => {
         <AnimatePresence>
           {PATHS.map((path, index) => {
             const isHovered = hoveredPath === path.id;
+            const targetD = isTeasing && previewSection
+              ? blendPathD(path.d[Section.HOME], path.d[previewSection], 0.22)
+              : path.d[activeSection];
+            const dTransition = isTeasing
+              ? { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const }
+              : { duration: 1.4, ease: [0.4, 0, 0.2, 1] as const };
             
             return (
               <motion.g 
@@ -88,40 +113,36 @@ export const TubeSystem: React.FC<TubeSystemProps> = ({ activeSection }) => {
               >
                 {/* Background 'casing' - Wide hit area for easy interaction */}
                 <motion.path
-                  d={path.d[activeSection]}
+                  initial={{ d: path.d[activeSection] }}
                   stroke="transparent"
                   strokeWidth={120} 
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="none"
-                  animate={{ d: path.d[activeSection] }}
-                  transition={{
-                      duration: 1.4,
-                      ease: [0.4, 0, 0.2, 1] 
-                  }}
+                  animate={{ d: targetD }}
+                  transition={dTransition}
                 />
 
                 {/* Main Path - With Rough Filter Applied (desktop only) */}
                 <motion.path
-                  d={path.d[activeSection]}
                   stroke={path.color}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="none"
                   filter={isLowPerfDevice ? undefined : isSafari ? "url(#rough-paper-lite)" : "url(#rough-paper)"}
-                  initial={false}
+                  initial={{ d: path.d[activeSection], strokeWidth: 32 }}
                   animate={
                     isLowPerfDevice ? {
                       // Mobile: no filter, static stroke
-                      d: path.d[activeSection],
+                      d: targetD,
                       strokeWidth: isHovered ? 44 : 32,
                     } : isSafari ? {
                       // Safari: lite filter, no infinite animations — only morph on section change
-                      d: path.d[activeSection],
+                      d: targetD,
                       strokeWidth: isHovered ? 44 : 32,
                     } : {
                       // Chrome/Firefox: full breathing + drift
-                      d: path.d[activeSection],
+                      d: targetD,
                       strokeWidth: isHovered ? [38, 50, 38] : [32, 36, 32],
                       x: isHovered ? 0 : [0, 4, 0],
                       y: isHovered ? 0 : [0, -4, 0],
@@ -129,10 +150,10 @@ export const TubeSystem: React.FC<TubeSystemProps> = ({ activeSection }) => {
                   }
                   transition={
                     isLowPerfDevice || isSafari ? {
-                      d: { duration: 1.4, ease: [0.4, 0, 0.2, 1] },
+                      d: dTransition,
                       strokeWidth: { duration: 0.3 },
                     } : {
-                      d: { duration: 1.4, ease: [0.4, 0, 0.2, 1] },
+                      d: dTransition,
                       strokeWidth: {
                         duration: isHovered ? 0.8 : 4,
                         ease: "easeInOut",

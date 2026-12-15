@@ -4,7 +4,6 @@ import { TubeSystem } from './components/TubeSystem';
 import { Navigation } from './components/Navigation';
 import { Content } from './components/Content';
 import { BlendCursor } from './components/BlendCursor';
-import { ClickExplosion } from './components/ClickExplosion';
 import { Section, Project, AiItem } from './types';
 import { NAV_ITEMS, PROJECTS, AI_ITEMS } from './constants';
 import { motion } from 'framer-motion';
@@ -33,6 +32,7 @@ const App: React.FC = () => {
   const [selectedAiItem, setSelectedAiItem] = useState<AiItem | null>(initial.aiItem);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(true);
+  const [previewSection, setPreviewSection] = useState<Section | null>(null);
 
   // Sync state → URL hash
   // NOTE: if the current hash already starts with the correct project path,
@@ -84,6 +84,7 @@ const App: React.FC = () => {
         setSelectedAiItem(null);
     }
 
+    setPreviewSection(null);
     setActiveSection(section);
     setIsTransitioning(true);
     setIsMenuVisible(true);
@@ -230,21 +231,25 @@ const App: React.FC = () => {
   }, [activeSection, isTransitioning, handleNavigate, selectedProject, selectedAiItem]);
 
   return (
-    <div className="relative w-full h-screen bg-[#E5DED0] overflow-hidden selection:bg-[#EB431D] selection:text-white cursor-none">
+    <div className="relative w-full h-screen bg-[#E5DED0] overflow-hidden selection:bg-[#EB431D] selection:text-white cursor-none antialiased">
       
       {/* Interactive Cursor */}
       <BlendCursor />
-      <ClickExplosion />
 
       {/* Visual System Layer - Reacts to Detail Mode */}
-      <TubeSystem activeSection={currentVisualState} onNavigate={handleNavigate} />
+      <TubeSystem
+        activeSection={currentVisualState}
+        onNavigate={handleNavigate}
+        previewSection={currentVisualState === Section.HOME ? previewSection : null}
+      />
       
       {/* UI Layers */}
       <div className={`transition-opacity duration-500 ${(selectedProject || selectedAiItem) ? 'opacity-20 pointer-events-none' : 'opacity-100'}`}>
           <Navigation 
             activeSection={activeSection} 
             onNavigate={handleNavigate} 
-            isVisible={isMenuVisible} 
+            isVisible={isMenuVisible}
+            previewSection={currentVisualState === Section.HOME ? previewSection : null}
           />
       </div>
 
@@ -254,6 +259,8 @@ const App: React.FC = () => {
         activeAiItem={selectedAiItem}
         onSelectProject={handleSelectProject}
         onSelectAiItem={handleSelectAiItem}
+        onNavigate={handleNavigate}
+        onPreviewSection={setPreviewSection}
         onClose={handleCloseDetail}
         onToggleMenu={handleMenuVisibilityChange}
       />

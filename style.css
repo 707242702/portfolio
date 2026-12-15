@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+html,
+body {
+  font-synthesis: style;
+  font-synthesis-weight: none;
+}
+
+/* Match live yuqilu.com (Google Fonts Inter:wght@400;600) even when
+   a full local Inter family (with 700/900) is installed on macOS. */
+.font-bold:not(.font-mono),
+.font-black:not(.font-mono) {
+  font-weight: 600;
+}
