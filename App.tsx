@@ -240,7 +240,6 @@ const App: React.FC = () => {
       <TubeSystem
         activeSection={currentVisualState}
         onNavigate={handleNavigate}
-        previewSection={currentVisualState === Section.HOME ? previewSection : null}
       />
       
       {/* UI Layers */}

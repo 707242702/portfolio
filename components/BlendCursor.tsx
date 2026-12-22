@@ -1,24 +1,43 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useMotionValue, useSpring } from 'framer-motion';
 
 const INTERACTIVE_SELECTOR =
   'a, button, [role="button"], input, textarea, select, label, .cursor-pointer, [data-interactive]';
 
-export const BlendCursor = () => {
-  const [mousePosition, setMousePosition] = useState({ x: -100, y: -100 });
+const SPRING_CONFIG = { stiffness: 1000, damping: 50, mass: 0.1 };
+
+export const BlendCursor = React.memo(() => {
+  const rawX = useMotionValue(-100);
+  const rawY = useMotionValue(-100);
+  const smoothX = useSpring(rawX, SPRING_CONFIG);
+  const smoothY = useSpring(rawY, SPRING_CONFIG);
+
   const [isVisible, setIsVisible] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   const [isHollow, setIsHollow] = useState(false);
+
+  const visibleRef = useRef(false);
+  const hoveringRef = useRef(false);
   const releaseTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const updateMousePosition = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
-      setMousePosition({ x: e.clientX, y: e.clientY });
-      setIsVisible(true);
+      rawX.set(e.clientX);
+      rawY.set(e.clientY);
+
+      if (!visibleRef.current) {
+        visibleRef.current = true;
+        setIsVisible(true);
+      }
+
       const target = e.target as HTMLElement | null;
-      setIsHovering(!!target?.closest(INTERACTIVE_SELECTOR));
+      const nextHover = !!target?.closest(INTERACTIVE_SELECTOR);
+      if (nextHover !== hoveringRef.current) {
+        hoveringRef.current = nextHover;
+        setIsHovering(nextHover);
+      }
     };
 
     const handlePointerDown = (e: PointerEvent) => {
@@ -27,8 +46,12 @@ export const BlendCursor = () => {
         window.clearTimeout(releaseTimerRef.current);
         releaseTimerRef.current = null;
       }
-      setMousePosition({ x: e.clientX, y: e.clientY });
-      setIsVisible(true);
+      rawX.set(e.clientX);
+      rawY.set(e.clientY);
+      if (!visibleRef.current) {
+        visibleRef.current = true;
+        setIsVisible(true);
+      }
       setIsHollow(true);
     };
 
@@ -41,6 +64,8 @@ export const BlendCursor = () => {
     };
 
     const handleMouseLeave = () => {
+      visibleRef.current = false;
+      hoveringRef.current = false;
       setIsVisible(false);
       setIsHovering(false);
       setIsHollow(false);
@@ -60,17 +85,22 @@ export const BlendCursor = () => {
       document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
       if (releaseTimerRef.current) window.clearTimeout(releaseTimerRef.current);
     };
-  }, []);
+  }, [rawX, rawY]);
 
   const size = isHollow ? 28 : 16;
   const scale = isHollow ? (isHovering ? 1.15 : 1) : isHovering ? 1.42 : 1;
 
   return (
     <motion.div
-      className="fixed top-0 left-0 rounded-full mix-blend-difference pointer-events-none z-[9999] box-border"
+      className="fixed top-0 left-0 rounded-full mix-blend-difference pointer-events-none z-[9999] box-border will-change-transform"
+      style={{
+        x: smoothX,
+        y: smoothY,
+        translateX: '-50%',
+        translateY: '-50%',
+        borderStyle: 'solid',
+      }}
       animate={{
-        x: mousePosition.x - size / 2,
-        y: mousePosition.y - size / 2,
         width: size,
         height: size,
         scale,
@@ -80,8 +110,6 @@ export const BlendCursor = () => {
         borderColor: 'rgba(255, 255, 255, 1)',
       }}
       transition={{
-        x: { type: 'spring', stiffness: 1000, damping: 50, mass: 0.1 },
-        y: { type: 'spring', stiffness: 1000, damping: 50, mass: 0.1 },
         width: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
         height: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
         scale: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
@@ -89,7 +117,6 @@ export const BlendCursor = () => {
         backgroundColor: { duration: 0.18, ease: 'easeOut' },
         opacity: { duration: 0.15 },
       }}
-      style={{ borderStyle: 'solid' }}
     />
   );
-};
+});

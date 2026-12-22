@@ -1188,41 +1188,66 @@ const MagneticTitle: React.FC<{ text: string; className?: string }> = ({ text, c
     if (typeof window === 'undefined') return;
     const pointer = { x: -9999, y: -9999, active: false };
     const chars = text.split('');
-    const state = chars.map(() => ({ tx: 0, ty: 0, rot: 0 }));
+    const state = chars.map(() => ({ tx: 0, ty: 0, rot: 0, cx: 0, cy: 0 }));
+    let rafId = 0;
+    let running = false;
+
+    const measureCenters = () => {
+      for (let i = 0; i < chars.length; i++) {
+        if (chars[i] === ' ') continue;
+        const el = letterRefs.current[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        state[i].cx = rect.left + rect.width / 2 - state[i].tx;
+        state[i].cy = rect.top + rect.height / 2 - state[i].ty;
+      }
+    };
+
+    measureCenters();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(measureCenters);
+    }
+
+    const startLoop = () => {
+      if (running) return;
+      running = true;
+      rafId = window.requestAnimationFrame(loop);
+    };
 
     const handleMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
+      startLoop();
     };
 
     const handleLeave = () => {
       pointer.active = false;
+      startLoop();
     };
 
     window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('resize', measureCenters, { passive: true });
     document.documentElement.addEventListener('mouseleave', handleLeave);
 
-    let rafId = 0;
     const loop = () => {
       const radius = Math.max(160, Math.min(260, window.innerWidth * 0.17));
+      let anyMoving = false;
+
       for (let i = 0; i < chars.length; i++) {
         if (chars[i] === ' ') continue;
         const el = letterRefs.current[i];
         if (!el) continue;
 
+        const s = state[i];
         let targetTx = 0;
         let targetTy = 0;
         let targetRot = 0;
 
         if (pointer.active) {
-          const rect = el.getBoundingClientRect();
-          // Use rest center (subtract current transform offset so attraction doesn't jitter)
-          const cx = rect.left + rect.width / 2 - state[i].tx;
-          const cy = rect.top + rect.height / 2 - state[i].ty;
-          const dx = pointer.x - cx;
-          const dy = pointer.y - cy;
+          const dx = pointer.x - s.cx;
+          const dy = pointer.y - s.cy;
           const dist = Math.hypot(dx, dy);
 
           if (dist < radius) {
@@ -1233,26 +1258,31 @@ const MagneticTitle: React.FC<{ text: string; className?: string }> = ({ text, c
           }
         }
 
-        const s = state[i];
         s.tx += (targetTx - s.tx) * 0.15;
         s.ty += (targetTy - s.ty) * 0.15;
         s.rot += (targetRot - s.rot) * 0.15;
 
-        if (Math.abs(s.tx) + Math.abs(s.ty) + Math.abs(s.rot) > 0.01) {
+        const energy = Math.abs(s.tx) + Math.abs(s.ty) + Math.abs(s.rot) + Math.abs(targetTx) + Math.abs(targetTy);
+        if (energy > 0.015) {
+          anyMoving = true;
           el.style.transform = `translate3d(${s.tx.toFixed(2)}px, ${s.ty.toFixed(2)}px, 0) rotate(${s.rot.toFixed(2)}deg)`;
         } else if (el.style.transform) {
           s.tx = s.ty = s.rot = 0;
           el.style.transform = '';
         }
       }
-      rafId = window.requestAnimationFrame(loop);
-    };
 
-    rafId = window.requestAnimationFrame(loop);
+      if (anyMoving) {
+        rafId = window.requestAnimationFrame(loop);
+      } else {
+        running = false;
+      }
+    };
 
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('resize', measureCenters);
       document.documentElement.removeEventListener('mouseleave', handleLeave);
     };
   }, [text]);
@@ -1282,8 +1312,19 @@ const HomeContent: React.FC<HomeContentProps> = ({ onToggleMenu, onNavigate, onP
   const { scrollContainerRef, handleScroll } = useScrollMenuLogic(onToggleMenu);
   const [hoveredRole, setHoveredRole] = useState<'ai' | 'work' | null>(null);
   const navigatingRef = useRef(false);
+  const leaveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current) window.clearTimeout(leaveTimerRef.current);
+    };
+  }, []);
 
   const handleRoleEnter = (role: 'ai' | 'work') => {
+    if (leaveTimerRef.current) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
     navigatingRef.current = false;
     setHoveredRole(role);
     onPreviewSection(role === 'ai' ? Section.AI : Section.WORK);
@@ -1291,11 +1332,19 @@ const HomeContent: React.FC<HomeContentProps> = ({ onToggleMenu, onNavigate, onP
 
   const handleRoleLeave = () => {
     if (navigatingRef.current) return;
-    setHoveredRole(null);
-    onPreviewSection(null);
+    if (leaveTimerRef.current) window.clearTimeout(leaveTimerRef.current);
+    leaveTimerRef.current = window.setTimeout(() => {
+      setHoveredRole(null);
+      onPreviewSection(null);
+      leaveTimerRef.current = null;
+    }, 75);
   };
 
   const handleRoleClick = (target: Section) => {
+    if (leaveTimerRef.current) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
     navigatingRef.current = true;
     onNavigate(target);
   };
